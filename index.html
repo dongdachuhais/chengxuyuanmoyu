@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI智能编码模拟工具</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 全局字体与基础设置 */
+        :root {
+            --bg-dark: #0d1117;
+            --text-main: #f0f6fc;
+            --accent-blue: #2563eb;
+            --border-color: #30363d;
+            --sidebar-bg: #161b22;
+        }
+        
+        body {
+            font-family: 'Consolas', 'Monaco', 'Microsoft YaHei', monospace;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none; /* 防止选中文本暴露 */
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+
+        /* 光标闪烁动画 */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .cursor-blink {
+            animation: blink 1s step-end infinite;
+        }
+
+        /* 页面切换过渡 */
+        .page-transition {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .hidden-page {
+            display: none !important;
+            opacity: 0;
+        }
+        .visible-page {
+            display: flex !important;
+            opacity: 1;
+        }
+
+        /* Trae AI 特有布局微调 */
+        .trae-sidebar { border-right: 1px solid var(--border-color); }
+        
+        /* 磨砂卡片效果 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 应急文档页 */
+        #emergency-doc {
+            z-index: 9999;
+            background: white;
+            color: black;
+        }
+        
+        /* 淡入动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+    <!-- ==================== 首页配置页 ==================== -->
+    <div id="home-page" class="visible-page flex-col items-center justify-center min-h-screen p-4 page-transition relative z-10">
+        <!-- 顶部标题 -->
+        <div class="text-center mb-8 animate-fade-in">
+            <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-emerald-400 mb-2">
+                AI智能编码模拟工具
+            </h1>
+            <p class="text-gray-400 text-sm tracking-wider">离线全自动仿真 · 零部署 · 高逼真职场伪装</p>
+            <div class="w-[80%] h-[1px] bg-gray-700 mx-auto mt-4"></div>
+        </div>
+
+        <!-- 核心配置卡片 -->
+        <div class="glass-card rounded-xl p-8 w-full max-w-[700px] shadow-2xl space-y-6">
+            
+            <!-- 模块1: 模板选择 -->
+            <div>
+                <label class="block text-sm font-medium text-gray-300 mb-3">选择 AI 界面模板</label>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="selectTemplate('trae')" class="template-btn bg-blue-600 hover:bg-blue-500 text-white py-2 px-4 rounded-md text-sm transition-all ring-2 ring-blue-400" data-type="trae">Trae AI</button>
+                    <button onclick="selectTemplate('vibe')" class="template-btn bg-gray-700 hover:bg-gray-600 text-gray-300 py-2 px-4 rounded-md text-sm transition-all" data-type="vibe">VIBE CODING</button>
+                    <button onclick="selectTemplate('cursor')" class="template-btn bg-gray-700 hover:bg-gray-600 text-gray-300 py-2 px-4 rounded-md text-sm transition-all" data-type="cursor">Cursor AI</button>
+                    <button onclick="selectTemplate('lingma')" class="template-btn bg-gray-700 hover:bg-gray-600 text-gray-300 py-2 px-4 rounded-md text-sm transition-all" data-type="lingma">通义灵码</button>
+                    <button onclick="selectTemplate('copilot')" class="template-btn bg-gray-700 hover:bg-gray-600 text-gray-300 py-2 px-4 rounded-md text-sm transition-all" data-type="copilot">GitHub Copilot</button>
+                    <button onclick="selectTemplate('vscode')" class="template-btn bg-gray-700 hover:bg-gray-600 text-gray-300 py-2 px-4 rounded-md text-sm transition-all" data-type="vscode">VS Code</button>
+                </div>
+            </div>
+
+            <!-- 模块2 & 3: 语言与速度 -->
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">代码语言</label>
+                    <select id="lang-select" class="w-full bg-gray-800 border border-gray-600 rounded-md px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                        <option value="random">随机切换全语言</option>
+                        <option value="js">JavaScript / TypeScript</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="go">Go</option>
+                        <option value="vue">Vue / React</option>
+                        <option value="sql">SQL / Database</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">动画速度</label>
+                    <div class="flex bg-gray-800 rounded-md p-1">
+                        <button onclick="setSpeed('slow')" class="speed-btn flex-1 py-1 text-xs rounded hover:bg-gray-700 text-gray-400" data-speed="slow">慢速</button>
+                        <button onclick="setSpeed('medium')" class="speed-btn flex-1 py-1 text-xs rounded bg-blue-600 text-white" data-speed="medium">中速</button>
+                        <button onclick="setSpeed('fast')" class="speed-btn flex-1 py-1 text-xs rounded hover:bg-gray-700 text-gray-400" data-speed="fast">快速</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模块4: 音效 -->
+            <div class="flex items-center justify-between">
+                <span class="text-sm text-gray-300">启用沉浸式音效</span>
+                <button id="sound-toggle" onclick="toggleSound()" class="w-12 h-6 bg-gray-700 rounded-full relative transition-colors duration-300">
+                    <div class="w-4 h-4 bg-white rounded-full absolute top-1 left-1 transition-transform duration-300"></div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 底部按钮 -->
+        <div class="mt-8 text-center">
+            <button onclick="startSimulation()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-12 rounded-full shadow-lg transform hover:-translate-y-1 transition-all text-lg">
+                立即启动 AI 编码模拟
+            </button>
+            <p class="mt-4 text-xs text-gray-500">ESC 一键隐藏 | Alt+Q 应急切换 | Alt+R 重置</p>
+        </div>
+
+        <!-- 新增：底部 Powered By 信息 -->
+        <div class="absolute bottom-4 w-full text-center animate-fade-in">
+            <p class="text-xs text-gray-600 font-mono">
+                Powered by <span class="text-gray-400 font-semibold">22樓的叶</span> 
+                <span class="mx-2 opacity-30">|</span> 
+                wx: <span class="text-gray-400 select-all cursor-pointer hover:text-blue-400 transition-colors" title="点击复制">dongdachuhais</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- ==================== 伪装工作页 ==================== -->
+    <div id="work-page" class="hidden-page flex-col h-full w-full bg-[#0d1117] relative">
+        
+        <!-- 顶部状态栏 (通用) -->
+        <div class="h-8 bg-[#1f2428] flex items-center justify-between px-3 text-xs text-gray-400 select-none border-b border-[#30363d]">
+            <div class="flex items-center space-x-4">
+                <span id="app-title" class="font-bold text-gray-200">Trae AI</span>
+                <span class="hover:text-white cursor-pointer">File</span>
+                <span class="hover:text-white cursor-pointer">Edit</span>
+                <span class="hover:text-white cursor-pointer">View</span>
+                <span class="hover:text-white cursor-pointer">Go</span>
+                <span class="hover:text-white cursor-pointer">Run</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span id="status-indicator" class="flex items-center"><span class="w-2 h-2 rounded-full bg-green-500 mr-2"></span>Ready</span>
+                <span>v1.0.0</span>
+            </div>
+        </div>
+
+        <!-- 主体内容区 (动态布局) -->
+        <div class="flex-1 flex overflow-hidden" id="main-layout">
+            
+            <!-- 左侧边栏 (文件树) -->
+            <div id="sidebar-left" class="w-[220px] bg-[#161b22] flex flex-col border-r border-[#30363d] hidden md:flex">
+                <div class="p-2 text-xs font-bold text-gray-500 uppercase tracking-wider">Explorer</div>
+                <div class="flex-1 overflow-y-auto text-sm text-gray-300 px-2 space-y-1" id="file-tree">
+                    <!-- JS生成文件树 -->
+                </div>
+            </div>
+
+            <!-- 中间代码区 -->
+            <div class="flex-1 flex flex-col bg-[#0d1117] relative">
+                <!-- 标签页 -->
+                <div class="h-9 bg-[#161b22] flex items-center border-b border-[#30363d]">
+                    <div class="px-4 py-2 bg-[#0d1117] border-t-2 border-blue-500 text-sm text-white flex items-center cursor-pointer">
+                        <span id="current-filename" class="mr-2">main.js</span>
+                        <span class="text-gray-500 hover:text-white">×</span>
+                    </div>
+                </div>
+                
+                <!-- 代码编辑器容器 -->
+                <div class="flex-1 relative overflow-hidden flex">
+                    <!-- 行号 -->
+                    <div class="w-12 bg-[#0d1117] text-right pr-3 pt-4 text-gray-600 text-sm font-mono select-none" id="line-numbers">
+                        1
+                    </div>
+                    <!-- 代码内容 -->
+                    <div class="flex-1 p-4 font-mono text-sm leading-6 whitespace-pre overflow-auto" id="code-editor">
+                        <span class="cursor-blink text-gray-400">|</span>
+                    </div>
+                </div>
+
+                <!-- 底部终端 -->
+                <div class="h-[180px] bg-[#161b22] border-t border-[#30363d] flex flex-col">
+                    <div class="flex items-center px-4 py-1 border-b border-[#30363d] text-xs text-gray-400 space-x-4">
+                        <span class="text-white border-b border-white pb-1 cursor-pointer">TERMINAL</span>
+                        <span class="hover:text-white cursor-pointer">OUTPUT</span>
+                        <span class="hover:text-white cursor-pointer">DEBUG CONSOLE</span>
+                    </div>
+                    <div class="flex-1 p-2 font-mono text-xs text-gray-300 overflow-y-auto" id="terminal-output">
+                        <div class="text-green-400">➜  project git:(main) npm run dev</div>
+                        <div class="text-gray-400">  VITE v4.3.9  ready in 320 ms</div>
+                        <div class="text-gray-400">  ➜  Local:   http://localhost:5173/</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧 AI 面板 (Trae/Cursor 特有) -->
+            <div id="sidebar-right" class="w-[300px] bg-[#161b22] border-l border-[#30363d] flex flex-col hidden lg:flex">
+                <div class="p-3 border-b border-[#30363d] font-bold text-sm text-gray-200 flex justify-between">
+                    <span>AI Assistant</span>
+                    <span class="text-xs bg-blue-900 text-blue-200 px-2 py-0.5 rounded">Pro</span>
+                </div>
+                <div class="flex-1 p-3 overflow-y-auto space-y-4 text-sm" id="ai-chat-history">
+                    <!-- AI 对话记录 -->
+                    <div class="bg-[#252a31] p-3 rounded-lg rounded-tl-none border border-[#30363d]">
+                        <div class="text-gray-400 text-xs mb-1">System</div>
+                        <div class="text-gray-200">Hello! I'm ready to help you code. What are we building today?</div>
+                    </div>
+                </div>
+                <div class="p-3 border-t border-[#30363d]">
+                    <div class="bg-[#0d1117] border border-[#30363d] rounded-md p-2 text-xs text-gray-500">
+                        Ask AI to edit or generate code...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右下角辅助工具 -->
+        <div class="absolute bottom-4 right-4 z-50 group">
+            <div class="hidden group-hover:block absolute bottom-10 right-0 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 w-48 mb-2">
+                <div class="text-xs text-gray-400 mb-2 border-b border-gray-700 pb-1">摸鱼工具箱</div>
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm text-gray-300">
+                        <span>已运行:</span>
+                        <span id="timer-display">00:00:00</span>
+                    </div>
+                    <button onclick="toggleEyeCare()" class="w-full text-left text-xs text-gray-400 hover:text-white">👁️ 护眼模式</button>
+                    <button onclick="clearMemo()" class="w-full text-left text-xs text-gray-400 hover:text-white">📝 清空备忘</button>
+                </div>
+            </div>
+            <button class="w-10 h-10 bg-blue-600 rounded-full shadow-lg flex items-center justify-center text-white hover:bg-blue-500 transition-colors">
+                🛠️
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 应急文档页 (Alt+Q) ==================== -->
+    <div id="emergency-doc" class="hidden-page fixed inset-0 bg-white text-black p-8 overflow-auto font-sans">
+        <h1 class="text-3xl font-bold mb-4">API Documentation - User Service</h1>
+        <p class="mb-4 text-gray-600">Version: 2.1.0 | Last Updated: 2023-10-27</p>
+        <hr class="my-4">
+        <h2 class="text-xl font-semibold mb-2">1. Overview</h2>
+        <p class="mb-4">This document describes the RESTful API endpoints for the User Management Service. All requests require an Authorization header with a valid Bearer token.</p>
+        
+        <h2 class="text-xl font-semibold mb-2">2. Endpoints</h2>
+        <div class="bg-gray-100 p-4 rounded mb-4 font-mono text-sm">
+            <strong>GET</strong> /api/v1/users/{id}<br>
+            <strong>POST</strong> /api/v1/users<br>
+            <strong>PUT</strong> /api/v1/users/{id}
+        </div>
+
+        <h2 class="text-xl font-semibold mb-2">3. Request Parameters</h2>
+        <table class="w-full text-left border-collapse border border-gray-300 mb-8">
+            <thead>
+                <tr class="bg-gray-100">
+                    <th class="border border-gray-300 p-2">Parameter</th>
+                    <th class="border border-gray-300 p-2">Type</th>
+                    <th class="border border-gray-300 p-2">Required</th>
+                    <th class="border border-gray-300 p-2">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="border border-gray-300 p-2">username</td>
+                    <td class="border border-gray-300 p-2">String</td>
+                    <td class="border border-gray-300 p-2">Yes</td>
+                    <td class="border border-gray-300 p-2">Unique identifier for the user</td>
+                </tr>
+                <tr>
+                    <td class="border border-gray-300 p-2">email</td>
+                    <td class="border border-gray-300 p-2">String</td>
+                    <td class="border border-gray-300 p-2">Yes</td>
+                    <td class="border border-gray-300 p-2">Valid email address</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="text-sm text-gray-500">Press Alt+Q again to return to simulation.</p>
+    </div>
+
+    <script>
+        // ==================== 全局状态管理 ====================
+        const state = {
+            template: 'trae',
+            speed: 'medium', // slow, medium, fast
+            soundEnabled: false,
+            isRunning: false,
+            currentLang: 'js',
+            timerInterval: null,
+            startTime: 0,
+            audioCtx: null
+        };
+
+        // 速度参数映射 (ms)
+        const speedConfig = {
+            slow: { type: 80, pause: 2000, think: 4000 },
+            medium: { type: 40, pause: 1000, think: 2500 },
+            fast: { type: 15, pause: 500, think: 1000 }
+        };
+
+        // 代码片段库
+        const codeSnippets = {
+            js: `// Initialize React Component with Hooks
+import React, { useState, useEffect } from 'react';
+import { UserService } from '../services/api';
+
+const UserProfile = ({ userId }) => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const data = await UserService.getById(userId);
+        setUser(data);
+      } catch (error) {
+        console.error('Failed to fetch user:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchUser();
+  }, [userId]);
+
+  if (loading) return <div className="spinner">Loading...</div>;
+  
+  return (
+    <div className="card">
+      <h2>{user.name}</h2>
+      <p>{user.email}</p>
+    </div>
+  );
+};
+
+export default UserProfile;`,
+            python: `import os
+import sys
+from datetime import datetime
+
+def process_data(input_path: str) -> dict:
+    """
+    Process raw data files and extract metrics.
+    """
+    if not os.path.exists(input_path):
+        raise FileNotFoundError(f"Path not found: {input_path}")
+    
+    results = []
+    with open(input_path, 'r') as f:
+        for line in f:
+            if line.startswith('#'): continue
+            parts = line.strip().split(',')
+            if len(parts) >= 3:
+                results.append({
+                    'id': int(parts[0]),
+                    'value': float(parts[1]),
+                    'timestamp': datetime.now()
+                })
+    
+    return {'count': len(results), 'data': results}
+
+if __name__ == '__main__':
+    print("Starting data processor...")
+    res = process_data('./data/input.csv')
+    print(f"Processed {res['count']} records.")`,
+            java: `package com.example.service;
+
+import org.springframework.stereotype.Service;
+import java.util.List;
+import java.util.ArrayList;
+
+@Service
+public class OrderService {
+    
+    public List<String> getActiveOrders(int userId) {
+        // Simulate database query
+        List<String> orders = new ArrayList<>();
+        orders.add("ORD-2023-001");
+        orders.add("ORD-2023-002");
+        
+        // Business logic validation
+        if (userId <= 0) {
+            throw new IllegalArgumentException("Invalid User ID");
+        }
+        
+        return orders;
+    }
+}`,
+            sql: `-- Optimize query for monthly report
+SELECT 
+    u.username,
+    COUNT(o.id) as total_orders,
+    SUM(o.amount) as total_spent
+FROM users u
+JOIN orders o ON u.id = o.user_id
+WHERE o.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+GROUP BY u.id
+HAVING total_spent > 100
+ORDER BY total_spent DESC
+LIMIT 10;`
+        };
+
+        // AI 对话文案
+        const aiPhrases = [
+            "Analyzing code structure...",
+            "Generating optimal solution...",
+            "Refactoring for better performance...",
+            "Checking for potential bugs...",
+            "Applying best practices...",
+            "Done. Ready for review."
+        ];
+
+        // ==================== UI 交互逻辑 ====================
+
+        function selectTemplate(type) {
+            state.template = type;
+            document.querySelectorAll('.template-btn').forEach(btn => {
+                if(btn.dataset.type === type) {
+                    btn.classList.remove('bg-gray-700', 'text-gray-300');
+                    btn.classList.add('bg-blue-600', 'text-white', 'ring-2', 'ring-blue-400');
+                } else {
+                    btn.classList.add('bg-gray-700', 'text-gray-300');
+                    btn.remove('bg-blue-600', 'text-white', 'ring-2', 'ring-blue-400');
+                }
+            });
+        }
+
+        function setSpeed(speed) {
+            state.speed = speed;
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                if(btn.dataset.speed === speed) {
+                    btn.classList.remove('text-gray-400', 'hover:bg-gray-700');
+                    btn.classList.add('bg-blue-600', 'text-white');
+                } else {
+                    btn.classList.add('text-gray-400', 'hover:bg-gray-700');
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                }
+            });
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            const dot = btn.querySelector('div');
+            
+            if (state.soundEnabled) {
+                btn.classList.remove('bg-gray-700');
+                btn.classList.add('bg-green-500');
+                dot.classList.add('translate-x-6');
+                // 尝试初始化音频，如果失败则等待用户交互
+                try {
+                    initAudio();
+                } catch(e) {
+                    console.log("Audio init deferred");
+                }
+            } else {
+                btn.classList.add('bg-gray-700');
+                btn.classList.remove('bg-green-500');
+                dot.classList.remove('translate-x-6');
+            }
+        }
+
+        function startSimulation() {
+            // 初始化音频上下文 (必须在用户交互后)
+            if (state.soundEnabled) {
+                initAudio();
+            }
+
+            // 切换页面
+            document.getElementById('home-page').classList.remove('visible-page');
+            document.getElementById('home-page').classList.add('hidden-page');
+            
+            setTimeout(() => {
+                document.getElementById('home-page').style.display = 'none';
+                document.getElementById('work-page').classList.remove('hidden-page');
+                document.getElementById('work-page').classList.add('visible-page');
+                
+                // 初始化界面布局
+                initLayout();
+                // 开始循环
+                state.isRunning = true;
+                state.startTime = Date.now();
+                startTimer();
+                runSimulationLoop();
+            }, 300);
+        }
+
+        function initLayout() {
+            const titleMap = {
+                'trae': 'Trae AI',
+                'vibe': 'VIBE CODING',
+                'cursor': 'Cursor',
+                'lingma': 'Tongyi Lingma',
+                'copilot': 'GitHub Copilot',
+                'vscode': 'Visual Studio Code'
+            };
+            document.getElementById('app-title').innerText = titleMap[state.template];
+
+            // 根据模板调整布局
+            const rightSidebar = document.getElementById('sidebar-right');
+            const leftSidebar = document.getElementById('sidebar-left');
+            
+            if (state.template === 'vscode') {
+                rightSidebar.classList.add('hidden');
+            } else {
+                rightSidebar.classList.remove('hidden');
+            }
+
+            // 生成假文件树
+            const files = ['src', 'components', 'utils', 'App.jsx', 'index.css', 'package.json'];
+            const treeHtml = files.map(f => 
+                `<div class="flex items-center py-1 hover:bg-[#252a31] cursor-pointer px-2 rounded">
+                    <span class="mr-2 text-yellow-500">📄</span> ${f}
+                </div>`
+            ).join('');
+            document.getElementById('file-tree').innerHTML = treeHtml;
+        }
+
+        // ==================== 核心模拟逻辑 ====================
+
+        async function runSimulationLoop() {
+            while (state.isRunning) {
+                // 1. 思考阶段
+                await simulateThinking();
+                
+                // 2. 编码阶段
+                await simulateCoding();
+                
+                // 3. 随机报错/修复 (30%概率)
+                if (Math.random() < 0.3) {
+                    await simulateErrorFix();
+                }
+                
+                // 4. 编译/终端输出
+                await simulateTerminal();
+                
+                // 5. 停顿审阅
+                await sleep(randomRange(1000, 4000));
+                
+                // 6. 重置 (清空编辑器准备下一轮)
+                resetEditor();
+            }
+        }
+
+        async function simulateThinking() {
+            updateStatus('Thinking...', 'yellow');
+            addAiMessage("I'm analyzing the requirements...");
+            playSound('load');
+            
+            // 模拟进度条或加载动画
+            const editor = document.getElementById('code-editor');
+            editor.innerHTML = '<span class="text-blue-400 animate-pulse">AI is thinking...</span>';
+            
+            await sleep(randomRange(speedConfig[state.speed].think, speedConfig[state.speed].think + 2000));
+        }
+
+        async function simulateCoding() {
+            updateStatus('Coding', 'green');
+            const editor = document.getElementById('code-editor');
+            editor.innerHTML = ''; // 清空
+            
+            // 选择语言代码
+            let lang = state.currentLang;
+            if (lang === 'random') {
+                const keys = Object.keys(codeSnippets);
+                lang = keys[Math.floor(Math.random() * keys.length)];
+            }
+            const code = codeSnippets[lang] || codeSnippets['js'];
+            
+            // 逐字输出 - 修复点：直接操作DOM而非Fragment
+            let currentLine = 1;
+            updateLineNumbers(1);
+            
+            // 创建一个临时的文本节点用于追加，避免频繁的innerHTML重绘导致的光标跳动
+            // 但为了简单起见，我们使用 innerHTML += 或者 appendChild
+            
+            for (let i = 0; i < code.length; i++) {
+                if (!state.isRunning) return;
+                
+                const char = code[i];
+                
+                if (char === '\n') {
+                    currentLine++;
+                    editor.appendChild(document.createElement('br'));
+                    updateLineNumbers(currentLine);
+                    
+                    // 自动滚动到底部
+                    editor.scrollTop = editor.scrollHeight;
+                } else {
+                    // 创建文本节点并追加
+                    editor.appendChild(document.createTextNode(char));
+                }
+                
+                // 随机打字速度
+                const delay = randomRange(speedConfig[state.speed].type - 5, speedConfig[state.speed].type + 5);
+                await sleep(delay);
+                
+                // 偶尔播放打字音
+                if (i % 5 === 0) playSound('type');
+            }
+            
+            // 添加光标
+            const cursor = document.createElement('span');
+            cursor.className = "cursor-blink text-gray-400";
+            cursor.textContent = "|";
+            editor.appendChild(cursor);
+            
+            addAiMessage("Code generation complete.");
+        }
+
+        async function simulateErrorFix() {
+            updateStatus('Fixing Bug', 'red');
+            const editor = document.getElementById('code-editor');
+            
+            // 模拟插入错误红线
+            const lastLine = editor.lastChild;
+            if (lastLine && lastLine.nodeType === 1) { // Element node
+                lastLine.style.borderBottom = "2px solid red";
+                addAiMessage("Detected syntax error. Fixing...");
+                playSound('error');
+                await sleep(1500);
+                lastLine.style.borderBottom = "none";
+            }
+        }
+
+        async function simulateTerminal() {
+            const term = document.getElementById('terminal-output');
+            const logs = [
+                "<span class='text-blue-400'>ℹ</span> Compiling modules...",
+                "<span class='text-green-400'>✔</span> Build successful in 452ms",
+                "<span class='text-gray-400'>➜</span> Local: http://localhost:3000/"
+            ];
+            
+            for (let log of logs) {
+                const div = document.createElement('div');
+                div.innerHTML = log;
+                term.appendChild(div);
+                term.scrollTop = term.scrollHeight;
+                await sleep(500);
+            }
+            playSound('success');
+        }
+
+        function resetEditor() {
+            const editor = document.getElementById('code-editor');
+            editor.innerHTML = '';
+            const cursor = document.createElement('span');
+            cursor.className = "cursor-blink text-gray-400";
+            cursor.textContent = "|";
+            editor.appendChild(cursor);
+            updateLineNumbers(1);
+        }
+
+        // ==================== 辅助功能 ====================
+
+        function updateStatus(text, color) {
+            const ind = document.getElementById('status-indicator');
+            const colors = { green: 'bg-green-500', yellow: 'bg-yellow-500', red: 'bg-red-500' };
+            ind.innerHTML = `<span class="w-2 h-2 rounded-full ${colors[color]} mr-2 animate-pulse"></span>${text}`;
+        }
+
+        function updateLineNumbers(count) {
+            let html = '';
+            for(let i=1; i<=count; i++) html += i + '<br>';
+            document.getElementById('line-numbers').innerHTML = html;
+        }
+
+        function addAiMessage(text) {
+            const chat = document.getElementById('ai-chat-history');
+            const div = document.createElement('div');
+            div.className = "bg-[#252a31] p-3 rounded-lg rounded-tl-none border border-[#30363d] animate-fade-in";
+            div.innerHTML = `<div class="text-gray-400 text-xs mb-1">AI Assistant</div><div class="text-gray-200">${text}</div>`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function startTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                const diff = Math.floor((Date.now() - state.startTime) / 1000);
+                const h = Math.floor(diff / 3600).toString().padStart(2, '0');
+                const m = Math.floor((diff % 3600) / 60).toString().padStart(2, '0');
+                const s = (diff % 60).toString().padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+
+        function toggleEyeCare() {
+            document.body.style.filter = document.body.style.filter === 'sepia(0.3)' ? 'none' : 'sepia(0.3)';
+        }
+        
+        function clearMemo() {
+            alert("Memo cleared (Simulation)");
+        }
+
+        // ==================== 工具函数 ====================
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function randomRange(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 简易音频合成 (Web Audio API)
+        function initAudio() {
+            if (!state.audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    state.audioCtx = new AudioContext();
+                }
+            }
+            // 恢复上下文（如果浏览器挂起了它）
+            if (state.audioCtx && state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!state.soundEnabled || !state.audioCtx) return;
+            
+            // 确保上下文是运行的
+            if (state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume();
+            }
+
+            const osc = state.audioCtx.createOscillator();
+            const gain = state.audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(state.audioCtx.destination);
+            
+            const now = state.audioCtx.currentTime;
+            
+            if (type === 'type') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            } else if (type === 'success') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            }
+        }
+
+        // ==================== 快捷键监听 ====================
+        document.addEventListener('keydown', (e) => {
+            // ESC: 最小化/隐藏 (这里模拟为跳转到空白页或真的最小化窗口如果可能，但网页限制多，这里做模糊处理)
+            if (e.key === 'Escape') {
+                if (state.isRunning) {
+                    document.body.style.opacity = '0';
+                    setTimeout(() => {
+                        document.body.style.opacity = '1';
+                        // 或者可以跳转到一个看起来像死机的页面
+                    }, 200);
+                }
+            }
+            
+            // Alt+Q: 应急切换
+            if (e.altKey && e.key === 'q') {
+                e.preventDefault();
+                const doc = document.getElementById('emergency-doc');
+                if (doc.classList.contains('hidden-page')) {
+                    doc.classList.remove('hidden-page');
+                    doc.classList.add('visible-page');
+                } else {
+                    doc.classList.add('hidden-page');
+                    doc.classList.remove('visible-page');
+                }
+            }
+            
+            // Alt+R: 重置
+            if (e.altKey && e.key === 'r') {
+                e.preventDefault();
+                resetEditor();
+                addAiMessage("Process reset by user.");
+            }
+            
+            // Alt+S: 音效开关
+            if (e.altKey && e.key === 's') {
+                e.preventDefault();
+                toggleSound();
+            }
+        });
+
+    </script>
+</body>
+</html>
